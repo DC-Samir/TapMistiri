@@ -1,5 +1,6 @@
 package com.example.tapmistiri.view
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -36,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -164,6 +166,7 @@ fun LoginScreen() {
         Spacer(modifier = Modifier.height(24.dp))
 
         // Create Account Link
+        val context = LocalContext.current
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -174,7 +177,9 @@ fun LoginScreen() {
                 color = MaterialTheme.colorScheme.secondary,
                 fontSize = 14.sp
             )
-            TextButton(onClick = { /* TODO: Create account action */ }) {
+            TextButton(onClick = {
+                context.startActivity(Intent(context, RegisterActivity::class.java))
+            }) {
                 Text(
                     text = "Create account",
                     color = MaterialTheme.colorScheme.primary,
