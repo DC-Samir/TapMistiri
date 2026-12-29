@@ -1,4 +1,4 @@
-`   package com.example.tapmistiri
+package com.example.tapmistiri
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
