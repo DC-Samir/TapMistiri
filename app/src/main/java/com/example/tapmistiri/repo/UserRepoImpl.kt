@@ -132,6 +132,27 @@ class UserRepoImpl(
             }
     }
 
+    override fun updateUserProfile(
+        userId: String,
+        updateData: Map<String, Any>,
+        callback: (Boolean, String) -> Unit
+    ) {
+        val db = database
+        if (db == null) {
+            callback(false, "Firebase Database unavailable")
+            return
+        }
+        db.getReference("users").child(userId).updateChildren(updateData)
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    callback(true, "Profile updated successfully")
+                } else {
+                    val errorMsg = task.exception?.localizedMessage ?: "Failed to update profile"
+                    callback(false, errorMsg)
+                }
+            }
+    }
+
     override fun logout(callback: () -> Unit) {
         auth?.signOut()
         callback()

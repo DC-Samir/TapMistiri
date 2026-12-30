@@ -84,6 +84,29 @@ class UserViewModel(
         repo.getUserFromDatabase(userId, callback)
     }
 
+    fun updateUserProfile(
+        userId: String,
+        name: String,
+        phone: String,
+        area: String,
+        address: String,
+        callback: (Boolean, String) -> Unit
+    ) {
+        if (name.isBlank() || phone.isBlank() || area.isBlank() || address.isBlank()) {
+            callback(false, "Please fill in all fields.")
+            return
+        }
+
+        val updateData = mapOf<String, Any>(
+            "name" to name.trim(),
+            "phone" to phone.trim(),
+            "area" to area.trim(),
+            "address" to address.trim()
+        )
+
+        repo.updateUserProfile(userId, updateData, callback)
+    }
+
     fun logout(callback: () -> Unit) {
         repo.logout(callback)
     }

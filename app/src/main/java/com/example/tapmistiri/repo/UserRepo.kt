@@ -10,5 +10,6 @@ interface UserRepo {
     fun forgotPassword(email: String, callback: (Boolean, String) -> Unit)
     fun getCurrentUser(): FirebaseUser?
     fun getUserFromDatabase(userId: String, callback: (UserModel?, String) -> Unit)
+    fun updateUserProfile(userId: String, updateData: Map<String, Any>, callback: (Boolean, String) -> Unit)
     fun logout(callback: () -> Unit)
 }
