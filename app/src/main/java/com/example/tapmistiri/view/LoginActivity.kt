@@ -1,8 +1,12 @@
 package com.example.tapmistiri.view
 
+import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,21 +50,38 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.tapmistiri.MainActivity
 import com.example.tapmistiri.ui.theme.TapMistiriTheme
 import com.example.tapmistiri.utils.AppTextField
 import com.example.tapmistiri.utils.PrimaryButton
+import com.example.tapmistiri.viewmodel.UserViewModel
 
 class LoginActivity : ComponentActivity() {
+    private val userViewModel = UserViewModel()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(
+                Color.TRANSPARENT,
+                Color.TRANSPARENT
+            )
+        )
+
+        // Skip Login if already signed in
+        if (userViewModel.getCurrentUser() != null) {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+            return
+        }
+
         setContent {
             TapMistiriTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    LoginScreen()
+                    LoginScreen(userViewModel = userViewModel)
                 }
             }
         }
@@ -67,10 +89,14 @@ class LoginActivity : ComponentActivity() {
 }
 
 @Composable
-fun LoginScreen() {
+fun LoginScreen(userViewModel: UserViewModel? = null) {
+    val vm = userViewModel ?: remember { UserViewModel() }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    var isLoading by rememberSaveable { mutableStateOf(false) }
+
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -146,7 +172,20 @@ fun LoginScreen() {
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.CenterEnd
         ) {
-            TextButton(onClick = { /* TODO: Forgot password action */ }) {
+            TextButton(
+                onClick = {
+                    if (email.isBlank()) {
+                        Toast.makeText(context, "Please enter your email address.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        isLoading = true
+                        vm.forgotPassword(email) { _, message ->
+                            isLoading = false
+                            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                },
+                enabled = !isLoading
+            ) {
                 Text(
                     text = "Forgot password?",
                     color = MaterialTheme.colorScheme.primary,
@@ -160,13 +199,23 @@ fun LoginScreen() {
         // Login Button
         PrimaryButton(
             text = "Login",
-            onClick = { /* TODO: Login action */ }
+            onClick = {
+                isLoading = true
+                vm.login(email, password) { success, message ->
+                    isLoading = false
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    if (success) {
+                        context.startActivity(Intent(context, MainActivity::class.java))
+                        (context as? Activity)?.finish()
+                    }
+                }
+            },
+            isLoading = isLoading
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
         // Create Account Link
-        val context = LocalContext.current
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -177,9 +226,12 @@ fun LoginScreen() {
                 color = MaterialTheme.colorScheme.secondary,
                 fontSize = 14.sp
             )
-            TextButton(onClick = {
-                context.startActivity(Intent(context, RegisterActivity::class.java))
-            }) {
+            TextButton(
+                onClick = {
+                    context.startActivity(Intent(context, RegisterActivity::class.java))
+                },
+                enabled = !isLoading
+            ) {
                 Text(
                     text = "Create account",
                     color = MaterialTheme.colorScheme.primary,

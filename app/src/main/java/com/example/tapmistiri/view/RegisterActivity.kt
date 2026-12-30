@@ -1,7 +1,12 @@
 package com.example.tapmistiri.view
 
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -42,10 +47,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -53,14 +60,23 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.tapmistiri.MainActivity
 import com.example.tapmistiri.ui.theme.TapMistiriTheme
 import com.example.tapmistiri.utils.AppTextField
 import com.example.tapmistiri.utils.PrimaryButton
+import com.example.tapmistiri.viewmodel.UserViewModel
 
 class RegisterActivity : ComponentActivity() {
+    private val userViewModel = UserViewModel()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(
+                Color.TRANSPARENT,
+                Color.TRANSPARENT
+            )
+        )
         setContent {
             TapMistiriTheme {
                 Surface(
@@ -68,6 +84,7 @@ class RegisterActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     RegisterScreen(
+                        userViewModel = userViewModel,
                         onBackClick = { finish() },
                         onLoginClick = { finish() }
                     )
@@ -80,9 +97,12 @@ class RegisterActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegisterScreen(
+    userViewModel: UserViewModel? = null,
     onBackClick: () -> Unit = {},
     onLoginClick: () -> Unit = {}
 ) {
+    val vm = userViewModel ?: remember { UserViewModel() }
+
     var fullName by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
@@ -96,7 +116,10 @@ fun RegisterScreen(
     var confirmPasswordVisible by rememberSaveable { mutableStateOf(false) }
 
     var roleExpanded by rememberSaveable { mutableStateOf(false) }
+    var isLoading by rememberSaveable { mutableStateOf(false) }
+
     val roles = listOf("Customer", "Plumber", "Cook", "Helper")
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -112,7 +135,7 @@ fun RegisterScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBackClick) {
+            IconButton(onClick = onBackClick, enabled = !isLoading) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back",
@@ -187,7 +210,7 @@ fun RegisterScreen(
         // Role Dropdown
         ExposedDropdownMenuBox(
             expanded = roleExpanded,
-            onExpandedChange = { roleExpanded = !roleExpanded }
+            onExpandedChange = { if (!isLoading) roleExpanded = !roleExpanded }
         ) {
             AppTextField(
                 value = role,
@@ -321,7 +344,30 @@ fun RegisterScreen(
         // Register Button
         PrimaryButton(
             text = "Register",
-            onClick = { /* TODO: Register action */ }
+            onClick = {
+                isLoading = true
+                vm.register(
+                    name = fullName,
+                    email = email,
+                    phone = phone,
+                    role = role,
+                    area = area,
+                    address = address,
+                    password = password,
+                    confirmPassword = confirmPassword
+                ) { success, message ->
+                    isLoading = false
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    if (success) {
+                        val intent = Intent(context, MainActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        }
+                        context.startActivity(intent)
+                        (context as? Activity)?.finish()
+                    }
+                }
+            },
+            isLoading = isLoading
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -337,7 +383,7 @@ fun RegisterScreen(
                 color = MaterialTheme.colorScheme.secondary,
                 fontSize = 14.sp
             )
-            TextButton(onClick = onLoginClick) {
+            TextButton(onClick = onLoginClick, enabled = !isLoading) {
                 Text(
                     text = "Login",
                     color = MaterialTheme.colorScheme.primary,
