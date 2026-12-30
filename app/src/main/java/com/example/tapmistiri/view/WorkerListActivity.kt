@@ -84,6 +84,8 @@ class WorkerListActivity : ComponentActivity() {
             return
         }
 
+        val initialRole = intent.getStringExtra("SELECTED_ROLE") ?: "All"
+
         setContent {
             TapMistiriTheme {
                 Surface(
@@ -92,6 +94,7 @@ class WorkerListActivity : ComponentActivity() {
                 ) {
                     WorkerListScreen(
                         userViewModel = userViewModel,
+                        initialRole = initialRole,
                         onBackClick = { finish() }
                     )
                 }
@@ -103,6 +106,7 @@ class WorkerListActivity : ComponentActivity() {
 @Composable
 fun WorkerListScreen(
     userViewModel: UserViewModel? = null,
+    initialRole: String = "All",
     onBackClick: () -> Unit = {}
 ) {
     val vm = userViewModel ?: remember { UserViewModel() }
@@ -111,7 +115,7 @@ fun WorkerListScreen(
     var isLoading by rememberSaveable { mutableStateOf(true) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var selectedRole by rememberSaveable { mutableStateOf("All") }
+    var selectedRole by rememberSaveable { mutableStateOf(initialRole) }
     var searchArea by rememberSaveable { mutableStateOf("") }
 
     val roleOptions = listOf("All", "Plumber", "Cook", "Helper")
