@@ -37,6 +37,7 @@ import com.example.tapmistiri.ui.theme.TapMistiriTheme
 import com.example.tapmistiri.utils.PrimaryButton
 import com.example.tapmistiri.view.LoginActivity
 import com.example.tapmistiri.view.ProfileActivity
+import com.example.tapmistiri.view.WorkerListActivity
 import com.example.tapmistiri.viewmodel.UserViewModel
 
 class MainActivity : ComponentActivity() {
@@ -70,6 +71,9 @@ class MainActivity : ComponentActivity() {
                         onProfileClick = {
                             startActivity(Intent(this, ProfileActivity::class.java))
                         },
+                        onFindWorkersClick = {
+                            startActivity(Intent(this, WorkerListActivity::class.java))
+                        },
                         onLogoutClick = {
                             userViewModel.logout {
                                 startActivity(Intent(this, LoginActivity::class.java))
@@ -88,6 +92,7 @@ fun MainScreen(
     userId: String,
     userViewModel: UserViewModel = UserViewModel(),
     onProfileClick: () -> Unit = {},
+    onFindWorkersClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
     var userProfile by remember { mutableStateOf<UserModel?>(null) }
@@ -149,6 +154,15 @@ fun MainScreen(
                 text = "Profile",
                 onClick = onProfileClick
             )
+
+            if (userProfile?.role?.equals("customer", ignoreCase = true) == true) {
+                Spacer(modifier = Modifier.height(16.dp))
+
+                PrimaryButton(
+                    text = "Find Workers",
+                    onClick = onFindWorkersClick
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 

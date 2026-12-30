@@ -337,7 +337,8 @@ fun ProfileScreen(
                             name = name,
                             phone = phone,
                             area = area,
-                            address = address
+                            address = address,
+                            role = role
                         ) { success, message ->
                             isSaving = false
                             if (success) {

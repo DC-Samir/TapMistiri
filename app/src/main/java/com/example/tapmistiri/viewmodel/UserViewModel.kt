@@ -1,6 +1,7 @@
 package com.example.tapmistiri.viewmodel
 
 import androidx.lifecycle.ViewModel
+import com.example.tapmistiri.model.PublicProfileModel
 import com.example.tapmistiri.model.UserModel
 import com.example.tapmistiri.repo.UserRepo
 import com.example.tapmistiri.repo.UserRepoImpl
@@ -90,6 +91,7 @@ class UserViewModel(
         phone: String,
         area: String,
         address: String,
+        role: String = "",
         callback: (Boolean, String) -> Unit
     ) {
         if (name.isBlank() || phone.isBlank() || area.isBlank() || address.isBlank()) {
@@ -97,14 +99,21 @@ class UserViewModel(
             return
         }
 
-        val updateData = mapOf<String, Any>(
+        val updateData = mutableMapOf<String, Any>(
             "name" to name.trim(),
             "phone" to phone.trim(),
             "area" to area.trim(),
             "address" to address.trim()
         )
+        if (role.isNotBlank()) {
+            updateData["role"] = role.trim().lowercase()
+        }
 
         repo.updateUserProfile(userId, updateData, callback)
+    }
+
+    fun getPublicProfiles(callback: (List<PublicProfileModel>?, String) -> Unit) {
+        repo.getPublicProfiles(callback)
     }
 
     fun logout(callback: () -> Unit) {
