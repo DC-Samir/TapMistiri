@@ -18,7 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,10 +29,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.tapmistiri.model.UserModel
 import com.example.tapmistiri.ui.theme.TapMistiriTheme
 import com.example.tapmistiri.utils.PrimaryButton
 import com.example.tapmistiri.view.LoginActivity
+import com.example.tapmistiri.view.ProfileActivity
 import com.example.tapmistiri.viewmodel.UserViewModel
 
 class MainActivity : ComponentActivity() {
@@ -63,6 +67,9 @@ class MainActivity : ComponentActivity() {
                     MainScreen(
                         userId = currentUser.uid,
                         userViewModel = userViewModel,
+                        onProfileClick = {
+                            startActivity(Intent(this, ProfileActivity::class.java))
+                        },
                         onLogoutClick = {
                             userViewModel.logout {
                                 startActivity(Intent(this, LoginActivity::class.java))
@@ -80,15 +87,25 @@ class MainActivity : ComponentActivity() {
 fun MainScreen(
     userId: String,
     userViewModel: UserViewModel = UserViewModel(),
+    onProfileClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
     var userProfile by remember { mutableStateOf<UserModel?>(null) }
     var isLoading by remember { mutableStateOf(true) }
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    LaunchedEffect(userId) {
-        userViewModel.getUserProfile(userId) { user, _ ->
-            userProfile = user
-            isLoading = false
+    DisposableEffect(lifecycleOwner, userId) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                userViewModel.getUserProfile(userId) { user, _ ->
+                    userProfile = user
+                    isLoading = false
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 
@@ -127,6 +144,13 @@ fun MainScreen(
             )
 
             Spacer(modifier = Modifier.height(32.dp))
+
+            PrimaryButton(
+                text = "Profile",
+                onClick = onProfileClick
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             PrimaryButton(
                 text = "Logout",
