@@ -1,5 +1,6 @@
 package com.example.tapmistiri.repo
 
+import com.example.tapmistiri.model.PublicProfileModel
 import com.example.tapmistiri.model.UserModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -80,7 +81,20 @@ class UserRepoImpl(
         db.getReference("users").child(userId).setValue(userModel)
             .addOnCompleteListener { task ->
                 if (task.isSuccessful) {
-                    callback(true, "User registered successfully")
+                    val publicData = mapOf(
+                        "name" to userModel.name,
+                        "role" to userModel.role.lowercase(),
+                        "area" to userModel.area
+                    )
+                    db.getReference("publicProfiles").child(userId).setValue(publicData)
+                        .addOnCompleteListener { publicTask ->
+                            if (publicTask.isSuccessful) {
+                                callback(true, "User registered successfully")
+                            } else {
+                                val errorMsg = publicTask.exception?.localizedMessage ?: "Failed to save public profile"
+                                callback(false, errorMsg)
+                            }
+                        }
                 } else {
                     val errorMsg = task.exception?.localizedMessage ?: "Failed to save user data"
                     callback(false, errorMsg)
@@ -121,6 +135,12 @@ class UserRepoImpl(
                     val snapshot = task.result
                     val userModel = snapshot.getValue(UserModel::class.java)
                     if (userModel != null) {
+                        val publicData = mapOf(
+                            "name" to userModel.name,
+                            "role" to userModel.role.lowercase(),
+                            "area" to userModel.area
+                        )
+                        db.getReference("publicProfiles").child(userId).setValue(publicData)
                         callback(userModel, "Success")
                     } else {
                         callback(null, "User details not found")
@@ -145,10 +165,53 @@ class UserRepoImpl(
         db.getReference("users").child(userId).updateChildren(updateData)
             .addOnCompleteListener { task ->
                 if (task.isSuccessful) {
-                    callback(true, "Profile updated successfully")
+                    val publicUpdateData = mutableMapOf<String, Any>()
+                    if (updateData.containsKey("name")) publicUpdateData["name"] = updateData["name"]!!
+                    if (updateData.containsKey("role")) publicUpdateData["role"] = (updateData["role"] as String).lowercase()
+                    if (updateData.containsKey("area")) publicUpdateData["area"] = updateData["area"]!!
+
+                    if (publicUpdateData.isNotEmpty()) {
+                        db.getReference("publicProfiles").child(userId).updateChildren(publicUpdateData)
+                            .addOnCompleteListener { publicTask ->
+                                if (publicTask.isSuccessful) {
+                                    callback(true, "Profile updated successfully")
+                                } else {
+                                    val errorMsg = publicTask.exception?.localizedMessage ?: "Failed to update public profile"
+                                    callback(false, errorMsg)
+                                }
+                            }
+                    } else {
+                        callback(true, "Profile updated successfully")
+                    }
                 } else {
                     val errorMsg = task.exception?.localizedMessage ?: "Failed to update profile"
                     callback(false, errorMsg)
+                }
+            }
+    }
+
+    override fun getPublicProfiles(callback: (List<PublicProfileModel>?, String) -> Unit) {
+        val db = database
+        if (db == null) {
+            callback(null, "Firebase Database unavailable")
+            return
+        }
+        db.getReference("publicProfiles").get()
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    val snapshot = task.result
+                    val profilesList = mutableListOf<PublicProfileModel>()
+                    for (child in snapshot.children) {
+                        val id = child.key ?: ""
+                        val name = child.child("name").getValue(String::class.java) ?: ""
+                        val role = child.child("role").getValue(String::class.java) ?: ""
+                        val area = child.child("area").getValue(String::class.java) ?: ""
+                        profilesList.add(PublicProfileModel(id = id, name = name, role = role, area = area))
+                    }
+                    callback(profilesList, "Success")
+                } else {
+                    val errorMsg = task.exception?.localizedMessage ?: "Failed to fetch workers"
+                    callback(null, errorMsg)
                 }
             }
     }

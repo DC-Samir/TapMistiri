@@ -1,5 +1,6 @@
 package com.example.tapmistiri.repo
 
+import com.example.tapmistiri.model.PublicProfileModel
 import com.example.tapmistiri.model.UserModel
 import com.google.firebase.auth.FirebaseUser
 
@@ -11,5 +12,6 @@ interface UserRepo {
     fun getCurrentUser(): FirebaseUser?
     fun getUserFromDatabase(userId: String, callback: (UserModel?, String) -> Unit)
     fun updateUserProfile(userId: String, updateData: Map<String, Any>, callback: (Boolean, String) -> Unit)
+    fun getPublicProfiles(callback: (List<PublicProfileModel>?, String) -> Unit)
     fun logout(callback: () -> Unit)
 }
